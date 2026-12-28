@@ -1,5 +1,5 @@
 // 電波がなくても開けるようにする。index.html を更新したら、下の番号も増やす
-const NAME='exact-7',SHELL=['./','manifest.webmanifest','icon-180.png','icon-192.png'];
+const NAME='exact-8',SHELL=['./','manifest.webmanifest','icon-180.png','icon-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(NAME).then(c=>c.addAll(SHELL)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('exact-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
