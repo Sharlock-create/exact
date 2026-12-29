@@ -35,6 +35,7 @@ nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(
 #wallets{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 16px;padding:3px 18px;scrollbar-width:none}#wallets button{width:auto;flex:none;min-height:56px;padding:6px 16px;text-align:left;line-height:1.35;font-size:15px}#wallets button span{display:block;font-size:14px;color:var(--sub)}#wallets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#wallets button[aria-pressed=true] span{color:inherit}
 #wBox{background:var(--soft);border-radius:18px;padding:14px;margin:-4px 0 18px}#wBox p{margin:0;font-weight:700}#wBox input,#wBox button:not(.main){background:var(--bg)}#presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#presets button{width:auto}
 </style>
+<div id="home" hidden style="background:var(--soft);border-radius:18px;padding:14px 16px;margin-bottom:16px"><p id="homeH" style="margin:0;font-weight:700"></p><p id="homeT" class="sub" style="margin:4px 0 0"></p><a id="homeA" class="btn" hidden style="display:block;text-align:center;font-weight:700;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px;margin-top:10px;text-decoration:none">Safariで開く</a><button id="homeX" style="background:var(--bg);margin-top:10px">閉じる</button></div>
 <div id="wallets" role="group" aria-label="支払い方法"></div>
 <div id="wBox" hidden><p>どの支払い方法を足しますか？</p><div id="presets"></div><div class="row"><input id="wNew" maxlength="20" aria-label="支払い方法の名前" placeholder="ほかの名前"><button id="wOk" class="main">足す</button></div><button id="wNo" style="margin-top:10px">やめる</button></div>
 <div id="vCalc">
@@ -45,6 +46,7 @@ nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(
 <div id="balBox" class="row" hidden><input id="newbal" inputmode="numeric" aria-label="今の残高（円）" placeholder="今の残高"><button id="setbal" class="main">決定</button><button id="balShot" style="grid-column:1/-1">残高画面のスクショから読む</button><p id="balMsg" role="status" class="sub" style="grid-column:1/-1;margin:0"></p><div id="balCand" class="row" style="grid-column:1/-1;margin:0"></div></div>
 <div id="actC" class="row" hidden><button id="copy" class="main">金額をコピー</button><button id="charged">チャージした</button></div>
 <div id="actP" class="row" hidden><input id="memo" maxlength="40" aria-label="お店・メモ（なくてもよい）" placeholder="お店（任意）"><button id="paid" class="main">支払った</button></div>
+<button id="pre" style="margin-top:10px" hidden></button>
 <p id="msg" role="status" class="sub"></p>
 <div id="bkNote" hidden><p>前の控えから1か月たちました。</p><div class="row"><button id="bkLater">あとで</button><button id="bkGo" class="main">控えを保存する</button></div></div>
 <div id="entry"><input id="price" inputmode="numeric" aria-label="金額（円）" placeholder="金額"><button id="photo" aria-label="写真から金額を読む"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="add" class="main">追加</button></div><input id="file" type="file" accept="image/*" hidden>
@@ -70,7 +72,7 @@ nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(
 <label style="margin-top:10px">チャージの単位<select id="unit"><option value="1">ぴったり</option><option value="100">100円単位で切り上げ</option><option value="500">500円単位で切り上げ</option><option value="1000">1,000円単位で切り上げ</option><option value="0">自分で決めた単位で切り上げ</option></select></label>
 <div class="row"><label id="ownL" hidden>単位（円）<input id="own" inputmode="numeric" placeholder="例 300"></label><label>1回の最低チャージ額（円）<input id="min" inputmode="numeric" placeholder="なし"></label><label>会計後に残したい額（円）<input id="keep" inputmode="numeric" placeholder="0"></label></div>
 <p id="ownT" class="err" hidden>単位を入れるまでは、ぴったりの金額で計算します。</p>
-<p class="sub">支払いアプリとはつながっていません。チャージはそれぞれのアプリで行い、終わったら「チャージした」を押すと残高に反映されます。違う金額をチャージしたときは、「変更」で実際の残高に直してください。</p>
+<p class="sub">支払いアプリとはつながっていません。チャージはそれぞれのアプリで行い、終わったら「チャージした」を押すと残高に反映されます。計算の前にチャージしたときは「先にチャージした」、計算と違う額なら「違う金額をチャージした」から、チャージした額を足してください。</p>
 <button id="wOff" style="margin-top:14px">この支払い方法を一覧から外す</button><div id="wOffAsk" hidden><p id="wOffT"></p><div class="row"><button id="wOffNo">やめる</button><button id="wOffYes" class="main">外す</button></div></div>
 </div></main>
 <nav aria-label="画面"><button data-v="vCalc" aria-current="page">計算</button><button data-v="vLog">履歴</button><button data-v="vSet">設定</button></nav>
@@ -79,7 +81,7 @@ nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(
 const $=i=>document.getElementById(i),yen=n=>n.toLocaleString('ja-JP')+'円';
 const num=v=>{const s=String(v??'').normalize('NFKC').replace(/[,\s円¥]/g,'');return /^\d{1,8}$/.test(s)?+s:null};
 const fields=['price','qty','tax','off','unit','own','keep','newbal','name','memo','range'].filter(f=>!['unit','own','keep'].includes(f));
-let items=[],log=[],col=null,cfg=null,ready=false,busy=false,dl=null,balOpen=false,copied=0,ed=null,trash=null,slow=false,logKey='',exDoc=null,exT=0;
+let items=[],log=[],col=null,cfg=null,ready=false,busy=false,dl=null,balOpen=false,balChg=false,copied=0,ed=null,trash=null,slow=false,logKey='',exDoc=null,exT=0;
 try{const d=JSON.parse(localStorage.getItem('charge')||'{}');if(Array.isArray(d.items))items=d.items;for(const f of fields)if(d[f]!=null)$(f).value=d[f]}catch{}
 const keepDraft=()=>{try{const d={items};for(const f of fields)d[f]=$(f).value;localStorage.setItem('charge',JSON.stringify(d))}catch{}};
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'sub'};
@@ -117,13 +119,16 @@ function draw(){
  $('left').style.width=pc(after);$('use').style.width=B<T?'0%':pc((B||0)-after);
  $('batT').textContent=B===null?'':!T?'':B<T?'残高が足りません':`会計後に ${yen(after)} 残ります`;
  // 初めての人向けに、今の手順と次に押す場所を示す
- const now=B===null||balOpen?0:!T?1:step==='charge'?2:step==='pay'?3:1,did=copied===C&&C>0;
+ const chg=balOpen&&balChg&&B!==null,now=chg?2:B===null||balOpen?0:!T?1:step==='charge'?2:step==='pay'?3:1,did=copied===C&&C>0;
  [...$('steps').children].forEach((e,n)=>{e.className=n<now?'done':'';if(n===now)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current')});
- const word=[!ready&&B===null?(slow?'記録を読み込めません。通信を確かめて、開き直してください':'記録を読み込んでいます…'):B===null?w.name+'の今の残高を入れて、「決定」を押してください':'正しい残高を入れて、「決定」を押してください。直さないなら「変更」をもう一度押します','買うものの金額を入れて、「追加」を押してください',did?w.name+'のアプリでチャージしたら、「チャージした」を押してください':`買うものを全部入れたら、「金額をコピー」を押して、${w.name}のアプリで${yen(C)}チャージしてください`,'残高で足ります。買うものを全部入れ、レジで払ったら「支払った」を押してください'][now];
+ const word=[!ready&&B===null?(slow?'記録を読み込めません。通信を確かめて、開き直してください':'記録を読み込んでいます…'):B===null?w.name+'の今の残高を入れて、「決定」を押してください':'正しい残高を入れて、「決定」を押してください。直さないなら「変更」をもう一度押します','買うものの金額を入れて、「追加」を押してください',chg?w.name+'にチャージした額を入れて、「足す」を押してください':did?w.name+'のアプリでチャージしたら、「チャージした」を押してください':`買うものを全部入れたら、「金額をコピー」を押して、${w.name}のアプリで${yen(C)}チャージしてください`,'残高で足ります。買うものを全部入れ、レジで払ったら「支払った」を押してください'][now];
  if($('guide').textContent!==word)$('guide').textContent=word;
- const aim=[$('newbal').value?'setbal':'newbal',$('price').value?'add':'price',did?'charged':'copy','paid'][now];
+ const aim=[$('newbal').value?'setbal':'newbal',$('price').value?'add':'price',chg?($('newbal').value?'setbal':'newbal'):did?'charged':'copy','paid'][now];
  for(const i of['newbal','setbal','price','add','copy','charged','paid'])$(i).classList.toggle('next',i===aim);
- $('actC').hidden=step!=='charge';$('actP').hidden=step!=='pay';
+ $('actC').hidden=step!=='charge'||chg;$('actP').hidden=step!=='pay'||chg;
+ // 計算の前に、または計算と違う額をチャージしたとき用
+ $('pre').hidden=B===null||step==='pay'&&!chg||balOpen&&!chg;$('pre').textContent=chg?'やめる':step==='charge'&&T?'違う金額をチャージした':'先にチャージした';
+ $('newbal').placeholder=chg?'チャージした額':'今の残高';$('newbal').setAttribute('aria-label',chg?'チャージした額（円）':'今の残高（円）');$('setbal').textContent=chg?'足す':'決定';$('balShot').hidden=chg;
  $('balBox').hidden=!(B===null||balOpen);$('editBal').hidden=B===null;$('editBal').setAttribute('aria-expanded',balOpen);$('sumRow').hidden=!items.length&&!trash;$('clear').textContent=items.length?'全部消す':'元に戻す';
  $('taxT').textContent=$('tax').value==='0'?'':`（今は税抜 ${$('tax').value}%）`;
  $('ownT').hidden=$('unit').value!=='0'||!!num($('own').value);
@@ -158,7 +163,7 @@ function drawW(T){
  $('wallets').replaceChildren(...shown().map(w=>{const b=el('button',w.name),v=logOf(w.id)[0]?.balance;b.append(el('span',v===undefined?'未入力':yen(v)+(T?v>=T?'・足りる':'・不足':'')));b.setAttribute('aria-pressed',w.id===W().id);b.dataset.w=w.id;b.onclick=()=>choose(w.id);return b}),(()=>{const b=el('button','＋');b.id='wAdd';b.setAttribute('aria-label','支払い方法を足す');b.style.textAlign='center';b.disabled=!ready;b.onclick=()=>{$('wBox').hidden=!$('wBox').hidden;$('wNew').value='';drawPre()};return b})());
 }
 function choose(id){
- const x=$('wallets').scrollLeft;cur=id;balOpen=false;copied=0;$('newbal').value='';$('balCand').replaceChildren();$('balMsg').textContent='';$('wipeAsk').hidden=$('wOffAsk').hidden=true;say('');lsay('');fillW();saveW();draw();$('wallets').scrollLeft=x;
+ const x=$('wallets').scrollLeft;cur=id;balOpen=balChg=false;copied=0;$('newbal').value='';$('balCand').replaceChildren();$('balMsg').textContent='';$('wipeAsk').hidden=$('wOffAsk').hidden=true;say('');lsay('');fillW();saveW();draw();$('wallets').scrollLeft=x;
  document.querySelector('#wallets [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 function drawPre(){$('presets').replaceChildren(...Object.keys(PRE).filter(n=>!shown().some(w=>w.name===n)).map(n=>{const b=el('button',n);b.onclick=()=>addW(n);return b}))}
 function addW(name){
@@ -284,7 +289,7 @@ $('clear').onclick=()=>{if(items.length){trash=items;items=[]}else if(trash){ite
 $('copy').onclick=async()=>{if(pending())return;const c=String(charge());copied=+c;draw();try{await navigator.clipboard.writeText(c);say(`${c} をコピーしました。${W().name}のアプリに貼り付けてください。`)}catch{say(`コピーできませんでした。${c} を手で入力してください。`,1)}};
 $('charged').onclick=async()=>{if(pending())return;const c=charge();if(c&&await record('charge',c)){copied=0;draw();say(yen(c)+'のチャージを記録しました。')}};
 $('paid').onclick=async()=>{if(pending())return;const t=total();if(t>balance()){say('残高が足りません。先にチャージして「チャージした」を押してください。',1);scrollTo(0,0);return}if(await record('pay',t,{memo:$('memo').value.trim(),items:items.map(i=>({name:i.name||'',price:i.price,qty:i.qty,off:i.off,tax:i.tax}))})){items=[];trash=null;$('memo').value='';change();say(yen(t)+'の支払いを記録しました。');scrollTo(0,0)}};
-$('setbal').onclick=async()=>{const b=num($('newbal').value);if(b===null){say('残高を数字で入れてください。',1);scrollTo(0,0);return}if(await record('set',b)){balOpen=false;$('newbal').value='';$('balMsg').textContent='';$('balCand').replaceChildren();change();say('残高を '+yen(b)+' に合わせました。')}};
+$('setbal').onclick=async()=>{const b=num($('newbal').value);if(b===null){say((balChg?'チャージした額':'残高')+'を数字で入れてください。',1);scrollTo(0,0);return}const add=balChg&&balance()!==null;if(add&&!b)return;if(await record(add?'charge':'set',b)){balOpen=balChg=false;copied=0;$('newbal').value='';$('balMsg').textContent='';$('balCand').replaceChildren();change();say(add?yen(b)+'のチャージを足しました。残高は '+yen(balance())+' です。':'残高を '+yen(b)+' に合わせました。')}};
 // カメラで読んだ文字から金額だけを取り出す。税込があれば優先し、候補が複数で決められないときはそのまま残す
 const pick=v=>{const x=String(v).normalize('NFKC').replace(/(\d)[,、]\s?(?=\d{3}(?!\d))/g,'$1');if(/^\d*$/.test(x))return null;const m=x.match(/税込[^\d]{0,6}(\d{1,8})(?![\d.%])/)||x.match(/(\d{1,8})\s*円?\s*[(]?税込/);if(m)return m[1];const a=x.match(/\d+(?:\.\d+)?%?/g)||[];return a.length===1&&/^\d{1,8}$/.test(a[0])?a[0]:null};
 $('price').addEventListener('input',()=>{const n=pick($('price').value);if(n)$('price').value=n});
@@ -327,7 +332,12 @@ async function readPhoto(f){
  return[...best].sort((x,y)=>y[1]-x[1]).slice(0,10).map(x=>x[0]);
 }
 const osay=(t,bad)=>{$('ocrMsg').textContent=t;$('ocrMsg').className=bad?'err':'sub'};
-$('editBal').onclick=()=>{balOpen=!balOpen;draw();if(balOpen)$('newbal').focus()};
+// 素早い2度押しの2回目が、入れ替わって同じ場所に出たボタンに当たるのを防ぐ
+let tap=null;
+document.addEventListener('click',e=>{if(!e.detail)return;const n=performance.now();if(tap&&n-tap.t<500&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<30){e.stopPropagation();e.preventDefault();return}
+ tap=e.target.closest?.('#charged,#paid,#setbal,#pre,#log button,#items button')?{t:n,x:e.clientX,y:e.clientY}:null},true);
+$('pre').onclick=()=>{balOpen=balChg=!(balOpen&&balChg);$('newbal').value='';$('balMsg').textContent='';$('balCand').replaceChildren();say('');draw();if(balChg)$('newbal').focus()};
+$('editBal').onclick=()=>{balOpen=balChg||!balOpen;balChg=false;$('newbal').value='';draw();if(balOpen)$('newbal').focus()};
 $('steps').firstElementChild.onclick=()=>{if(balance()!==null&&!balOpen)$('editBal').click()};
 $('newbal').onkeydown=e=>{if(e.key==='Enter')$('setbal').click()};
 const tabs=[...document.querySelectorAll('nav button')];
@@ -351,6 +361,13 @@ dl={save:async({filename,data})=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }};$('toCsv').hidden=false;
 navigator.storage?.persist?.().catch(()=>{});
+// iPhoneで、まだホーム画面に追加していない人に案内する。アプリの中の画面(LINEなど)では、先にSafariへ
+{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),inApp=/ Line\/|FBAN|FBAV|Instagram/.test(ua);
+ if(ios&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches&&Date.now()>mem('exactHome')){
+  $('homeH').textContent=inApp?'Safariで開いてください':'先にホーム画面に追加してください';
+  $('homeT').textContent=inApp?'この画面のまま使うと、記録が残らないことがあります。':'アプリのように使え、記録も消えにくくなります。画面下の「…」→「共有」→「その他」→「ホーム画面に追加」の順に押し、できたアイコンから開きます。残高は、そのあとで入れてください。';
+  if(/ Line\//.test(ua)){$('homeA').href=location.origin+location.pathname+'?openExternalBrowser=1';$('homeA').hidden=false}
+  $('home').hidden=false;$('homeX').onclick=()=>{mem('exactHome',Date.now()+7*DAY);$('home').hidden=true}}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // 持ち主の記録は保存場所(db)へ。受け取った人の記録は、その人の端末の中だけに置く
 // 件数が多くても、支払い方法ごとの一番新しい記録(今の残高)は必ず残す
